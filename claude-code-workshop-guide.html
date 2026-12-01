@@ -1,0 +1,1213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code Workshop - Offline Guide</title>
+<style>
+  :root {
+    --ink: #0f172a;        /* primary text */
+    --mid: #475569;        /* secondary text (meta, subtitles) */
+    --line: #e2e8f0;       /* borders */
+    --bg: #f8fafc;         /* page background */
+    --blue: #1d4ed8;       /* links */
+    --green: #15803d;      /* completed */
+    --yellow-line: #ca8a04;
+    --code-bg: #f1f5f9;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 1rem;
+    line-height: 1.65;
+    color: var(--ink);
+    background: var(--bg);
+  }
+
+  /* Layout: persistent left sidebar + content */
+  .layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); min-height: 100vh; }
+  aside.side {
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    background: #fff; border-right: 1px solid var(--line);
+    padding: 1.25rem 1rem 1rem;
+  }
+  aside.side h1 { font-size: 1.1rem; margin: 0 0 .2rem; line-height: 1.3; }
+  .side-intro { color: var(--mid); font-size: .875rem; margin: 0 0 1rem; }
+  .progress-label { font-size: .875rem; font-weight: 600; color: var(--mid); margin-bottom: .35rem; }
+  .bar { height: 8px; background: var(--line); border-radius: 999px; overflow: hidden; margin-bottom: 1rem; }
+  .bar > span { display: block; height: 100%; width: 0; background: var(--green); transition: width .2s ease; }
+  aside.side h3 {
+    font-size: .75rem; text-transform: uppercase; letter-spacing: .05em;
+    color: var(--mid); margin: 1.1rem 0 .35rem;
+  }
+  aside.side ol, aside.side ul { list-style: none; margin: 0; padding: 0; }
+  aside.side li { margin: 0; }
+  aside.side a {
+    display: flex; align-items: center; gap: .5rem;
+    padding: .3rem .5rem; border-radius: 6px;
+    color: var(--blue); text-decoration: none; font-size: .95rem;
+  }
+  aside.side a:hover { background: #f1f5f9; }
+  aside.side a.active { background: #eff6ff; font-weight: 600; }
+  aside.side a:focus-visible { outline: 3px solid #93c5fd; outline-offset: 1px; }
+  .tick {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 1.1rem; height: 1.1rem; flex: 0 0 1.1rem;
+    border: 1.5px solid #94a3b8; border-radius: 4px;
+    font-size: .75rem; font-weight: 700; color: #fff;
+  }
+  a.is-done .tick { background: var(--green); border-color: var(--green); }
+  .side-footer { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--line); display: flex; gap: .5rem; flex-wrap: wrap; }
+  .side-footer button {
+    font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer;
+    background: #fff; color: var(--ink); border: 1px solid #cbd5e1; border-radius: 8px; padding: .4rem .7rem;
+  }
+  .side-footer button:hover { background: #f1f5f9; }
+
+  main { min-width: 0; max-width: 860px; width: 100%; padding: 2rem 2rem 3rem; }
+  .menu-btn {
+    display: none; font: inherit; font-weight: 600; cursor: pointer;
+    background: var(--ink); color: #fff; border: 0; border-radius: 8px; padding: .5rem .9rem; margin-bottom: 1rem;
+  }
+
+  .intro { font-size: 1rem; color: var(--ink); margin: 0 0 1.25rem; }
+  .section-heading { font-size: 1.4rem; margin: 2.25rem 0 .75rem; }
+
+  /* Collapsible steps (one open at a time) */
+  details.step {
+    background: #fff; border: 1px solid var(--line); border-radius: 10px;
+    margin-bottom: .9rem; overflow: hidden;
+  }
+  details.step[open] { border-color: #cbd5e1; box-shadow: 0 2px 6px rgba(15, 23, 42, .06); }
+  details.step > summary {
+    list-style: none; cursor: pointer; position: relative;
+    padding: 1rem 3.25rem 1rem 1.25rem;
+  }
+  details.step > summary::-webkit-details-marker { display: none; }
+  details.step > summary::after {
+    content: "▸"; position: absolute; right: 1.25rem; top: 1.1rem;
+    font-size: 1.3rem; color: var(--mid); transition: transform .15s ease;
+  }
+  details.step[open] > summary::after { transform: rotate(90deg); }
+  details.step > summary:hover h2 { color: var(--blue); }
+  details.step > summary:focus-visible { outline: 3px solid #93c5fd; outline-offset: -3px; border-radius: 10px; }
+  details.step h2 { margin: 0 0 .2rem; font-size: 1.2rem; line-height: 1.35; }
+  .step-body { padding: 1rem 1.25rem 1.25rem; border-top: 1px solid var(--line); }
+
+  .subtitle { color: var(--mid); font-size: .95rem; margin: 0; }
+  .meta {
+    display: flex; gap: .5rem .75rem; align-items: center; flex-wrap: wrap;
+    font-size: .875rem; color: var(--mid); margin-bottom: .75rem;
+  }
+  .badge {
+    padding: .1rem .6rem; border-radius: 999px;
+    background: #e2e8f0; color: var(--ink); font-weight: 600; font-size: .8rem;
+  }
+  .badge.bonus { background: #fef9c3; color: #713f12; }
+  .badge.guide { background: #dbeafe; color: #1e3a8a; }
+  .goal { margin: .25rem 0 .75rem; padding: .6rem .9rem; background: #f8fafc; border-radius: 8px; border: 1px solid var(--line); font-size: .95rem; }
+
+  /* Step navigation row */
+  .nav-row {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+    gap: .75rem; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--line);
+  }
+  .done-label {
+    display: flex; align-items: center; gap: .4rem; cursor: pointer;
+    color: var(--mid); font-size: .95rem; font-weight: 600; user-select: none;
+  }
+  .done-label input { width: 1rem; height: 1rem; }
+  button.next {
+    background: var(--ink); color: #fff; border: 0; border-radius: 8px;
+    padding: .55rem 1.1rem; font: inherit; font-size: .95rem; font-weight: 600; cursor: pointer;
+  }
+  button.next:hover { background: #1e293b; }
+  button.next:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+
+  /* Sub-panels inside a step (collapsed by default) */
+  details.panel {
+    background: #fff; border: 1px solid var(--line); border-radius: 8px;
+    margin: .75rem 0; padding: 0 1rem;
+  }
+  details.panel[open] { padding-bottom: .75rem; }
+  details.panel > summary {
+    list-style: none; cursor: pointer; padding: .75rem 1.5rem .75rem 0;
+    font-weight: 600; position: relative;
+  }
+  details.panel > summary::-webkit-details-marker { display: none; }
+  details.panel > summary::after {
+    content: "▸"; position: absolute; right: 0; top: .7rem; color: var(--mid);
+    transition: transform .15s ease;
+  }
+  details.panel[open] > summary::after { transform: rotate(90deg); }
+  details.panel > summary:hover { color: var(--blue); }
+  details.discuss { background: #fafaf9; border-color: #d6d3d1; }
+
+  /* Typography */
+  h4 { margin: 1.1rem 0 .4rem; font-size: 1.05rem; color: var(--ink); }
+  p { margin: .6rem 0; }
+  ul, ol { margin: .5rem 0; padding-left: 1.4rem; }
+  li { margin: .25rem 0; }
+  a { color: var(--blue); }
+  pre {
+    position: relative;
+    background: var(--ink); color: #e2e8f0; padding: .9rem 1rem; border-radius: 8px;
+    overflow-x: auto; font-size: .875rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word;
+  }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .875em; }
+  pre code { background: none; color: inherit; padding: 0; }
+  p code, li code, td code, .tip code, .note code, summary code, dd code {
+    background: var(--code-bg); color: var(--ink); padding: .1rem .35rem; border-radius: 4px;
+  }
+  button.copy {
+    position: absolute; top: .5rem; right: .5rem; font: inherit; font-size: .75rem; font-weight: 600;
+    background: #334155; color: #f8fafc; border: 0; border-radius: 6px; padding: .25rem .55rem; cursor: pointer;
+  }
+  button.copy:hover { background: #475569; }
+  .note, .tip {
+    border-left: 4px solid; padding: .7rem .95rem; border-radius: 6px;
+    margin: .9rem 0; font-size: .95rem; color: var(--ink);
+  }
+  .note { border-color: var(--yellow-line); background: #fefce8; }
+  .tip { border-color: var(--blue); background: #eff6ff; }
+  .note > :first-child, .tip > :first-child { margin-top: 0; }
+  .note > :last-child, .tip > :last-child { margin-bottom: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; margin: .75rem 0; }
+  th, td { text-align: left; padding: .5rem .6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--mid); }
+  dt { font-weight: 700; margin-top: .6rem; }
+  dd { margin: .15rem 0 0; color: var(--ink); }
+
+  footer { text-align: center; color: var(--mid); font-size: .875rem; padding: 2rem 0 0; }
+
+  /* Narrow screens: sidebar becomes a toggled panel above the content */
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    aside.side { position: static; height: auto; display: none; border-right: 0; border-bottom: 1px solid var(--line); }
+    aside.side.open { display: block; }
+    .menu-btn { display: inline-block; }
+    main { padding: 1.25rem 1rem 2rem; }
+  }
+
+  /* Print: all steps expanded, no navigation chrome */
+  @media print {
+    body { background: #fff; }
+    .layout { display: block; }
+    aside.side, .menu-btn, .nav-row, button.copy, .panel-hint { display: none !important; }
+    main { max-width: none; padding: 0; }
+    details.step { break-inside: avoid-page; box-shadow: none; }
+    details.step > summary::after { display: none; }
+    pre { white-space: pre-wrap; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<aside class="side" id="side">
+  <h1>Claude Code Workshop</h1>
+  <p class="side-intro">Build with Claude Code on a full-stack inventory app. Offline reference copy.</p>
+
+  <div class="progress-label" id="progress-label">Completed: <span id="count">0</span> of 12 core steps</div>
+  <div class="bar" aria-hidden="true"><span id="bar"></span></div>
+
+  <nav aria-label="Workshop steps">
+    <h3>Start</h3>
+    <ol>
+      <li><a href="#start-here" data-link="start-here"><span class="tick" aria-hidden="true"></span>Start here</a></li>
+      <li><a href="#prereqs" data-link="prereqs"><span class="tick" aria-hidden="true"></span>Prerequisites</a></li>
+    </ol>
+
+    <h3>Core steps</h3>
+    <ol>
+      <li><a href="#step-1" data-link="step-1"><span class="tick" aria-hidden="true"></span>1. Fork &amp; Clone</a></li>
+      <li><a href="#step-2" data-link="step-2"><span class="tick" aria-hidden="true"></span>2. Launch Claude Code</a></li>
+      <li><a href="#step-3" data-link="step-3"><span class="tick" aria-hidden="true"></span>3. Run Locally</a></li>
+      <li><a href="#step-4" data-link="step-4"><span class="tick" aria-hidden="true"></span>4. Edit CLAUDE.md</a></li>
+      <li><a href="#step-5" data-link="step-5"><span class="tick" aria-hidden="true"></span>5. Explore the Codebase</a></li>
+      <li><a href="#step-6" data-link="step-6"><span class="tick" aria-hidden="true"></span>6. Build a Feature</a></li>
+      <li><a href="#step-7" data-link="step-7"><span class="tick" aria-hidden="true"></span>7. Context Management</a></li>
+      <li><a href="#step-8" data-link="step-8"><span class="tick" aria-hidden="true"></span>8. Add Playwright MCP</a></li>
+      <li><a href="#step-9" data-link="step-9"><span class="tick" aria-hidden="true"></span>9. Test with Playwright</a></li>
+      <li><a href="#step-10" data-link="step-10"><span class="tick" aria-hidden="true"></span>10. Connect GitHub</a></li>
+      <li><a href="#step-11" data-link="step-11"><span class="tick" aria-hidden="true"></span>11. Commit, Push &amp; PR</a></li>
+      <li><a href="#step-12" data-link="step-12"><span class="tick" aria-hidden="true"></span>12. Advanced Workflows</a></li>
+    </ol>
+
+    <h3>Bonus</h3>
+    <ul>
+      <li><a href="#bonus-bugs" data-link="bonus-bugs"><span class="tick" aria-hidden="true"></span>Expert: Bug Bounty</a></li>
+      <li><a href="#bonus-free" data-link="bonus-free"><span class="tick" aria-hidden="true"></span>Go Further: Make It Yours</a></li>
+    </ul>
+
+    <h3>Reference</h3>
+    <ul>
+      <li><a href="#ref-cheatsheet" data-link="ref-cheatsheet"><span class="tick" aria-hidden="true"></span>Command cheat sheet</a></li>
+      <li><a href="#ref-glossary" data-link="ref-glossary"><span class="tick" aria-hidden="true"></span>Glossary</a></li>
+      <li><a href="#ref-trouble" data-link="ref-trouble"><span class="tick" aria-hidden="true"></span>Troubleshooting</a></li>
+    </ul>
+  </nav>
+
+  <div class="side-footer">
+    <button type="button" id="print-btn">Print all steps</button>
+    <button type="button" id="reset-btn">Reset progress</button>
+  </div>
+</aside>
+
+<main>
+  <button type="button" class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="side">Contents</button>
+
+  <!-- START HERE -->
+  <details class="step" id="start-here" data-key="start-here" data-next="step-1">
+    <summary>
+      <h2>Start here: What this workshop is</h2>
+      <p class="subtitle">Context for anyone picking this up, with or without the live session</p>
+    </summary>
+    <div class="step-body">
+      <div class="meta"><span class="badge guide">guide</span><span>about 5 min to read</span><span>about 3 hours hands-on</span></div>
+      <p>This workshop teaches <strong>Claude Code</strong>, Anthropic's coding agent that runs in your terminal, by using it on a realistic project: a full-stack factory inventory app (Vue 3 frontend, FastAPI backend, in-memory mock data, no database). Instead of reading about features, you use them on working code.</p>
+      <h4>What you will do</h4>
+      <ul>
+        <li>Run the app locally with one prompt</li>
+        <li>Give Claude persistent project instructions (<code>CLAUDE.md</code>)</li>
+        <li>Plan and build a real feature, reviewing Claude's plan before it writes code</li>
+        <li>Manage a long session's context window</li>
+        <li>Extend Claude with an MCP server and let it test the app in a browser</li>
+        <li>Open a pull request that Claude reviews automatically</li>
+        <li>Explore skills, subagents, hooks, plugins, agent teams and worktrees</li>
+      </ul>
+      <h4>How to use this guide</h4>
+      <ul>
+        <li>Open one step at a time. Each step ends with a <strong>Next</strong> button; the left arrow key and right arrow key also move between steps.</li>
+        <li>Each step lists a goal and a rough time estimate. Work through them in order: later steps assume earlier ones are done.</li>
+        <li><strong>core</strong> steps count toward your progress. <strong>bonus</strong> steps are optional challenges.</li>
+        <li>"Mark as done" and your progress are saved in this browser only.</li>
+        <li>Use the "Discuss with your peers" boxes as talking points for group sessions.</li>
+      </ul>
+      <div class="note"><strong>Security:</strong> the repository and any fork are public. Never commit credentials, tokens, internal hostnames or private registry URLs. Ask Claude to check before every commit if you are unsure.</div>
+      <div class="nav-row">
+        <span></span>
+        <button class="next" data-next="prereqs">Next: Prerequisites →</button>
+      </div>
+    </div>
+  </details>
+
+  <!-- PREREQUISITES -->
+  <details class="step" id="prereqs" data-key="prereqs" data-next="step-1">
+    <summary>
+      <h2>Prerequisites: Set up before you start</h2>
+      <p class="subtitle">Check these once, before Step 1. Each check takes a few seconds.</p>
+    </summary>
+    <div class="step-body">
+      <div class="meta"><span class="badge guide">guide</span><span>about 15 min if something needs installing</span></div>
+      <p class="goal"><strong>Goal:</strong> confirm your machine can run the app and that Claude Code is ready to use.</p>
+      <table>
+        <tr><th>Requirement</th><th>Why it is needed</th><th>Quick check</th></tr>
+        <tr><td>Claude Code, installed and signed in</td><td>The tool you are learning</td><td><code>claude --version</code>, then run <code>claude</code> once</td></tr>
+        <tr><td>Terminal (Terminal or PowerShell), or a code editor such as VS Code</td><td>Where you run Claude Code and the commands in this guide</td><td>Open it and <code>cd</code> into a folder</td></tr>
+        <tr><td>Git and a GitHub account with SSH access</td><td>Cloning and pushing your fork (Steps 1, 10, 11)</td><td><code>ssh -T git@github.com</code></td></tr>
+        <tr><td>Node.js and npm</td><td>Runs the Vue 3 frontend on port 3000</td><td><code>node --version</code> and <code>npm --version</code></td></tr>
+        <tr><td>Python and <code>uv</code></td><td>Runs the FastAPI backend on port 8001</td><td><code>uv --version</code></td></tr>
+        <tr><td>A Chrome-based browser</td><td>Viewing the app and the Playwright MCP tests (Step 9)</td><td>Open <a href="http://localhost:3000" target="_blank">http://localhost:3000</a> after Step 3</td></tr>
+        <tr><td>Ports 3000 and 8001 free</td><td>Both dev servers need them</td><td>Nothing else running on those ports</td></tr>
+      </table>
+      <p>Full installation instructions are in the <a href="https://code.claude.com/docs" target="_blank">Claude Code documentation</a>.</p>
+      <h4>Permissions: you stay in control</h4>
+      <p>Claude Code asks for permission when it needs to:</p>
+      <ul>
+        <li>Modify files in your project</li>
+        <li>Run bash commands</li>
+        <li>Install new tools (such as the Playwright MCP in Step 9)</li>
+      </ul>
+      <p>Press Enter when prompted to approve each action, or tell Claude what to do instead. Advanced users can configure auto-approvals in <code>.claude/settings.json</code>, and permissions can be scoped per agent.</p>
+      <div class="tip"><strong>Pro Tip:</strong> reading each permission prompt is the habit that keeps you in control of what happens in your codebase.</div>
+      <div class="nav-row">
+        <span></span>
+        <button class="next" data-next="step-1">Next: Step 1 →</button>
+      </div>
+    </div>
+  </details>
+
+  <!-- STEP 1 -->
+  <details class="step" id="step-1" data-key="step-1" data-next="step-2">
+    <summary>
+      <h2>Step 1: Fork &amp; Clone Repository</h2>
+      <p class="subtitle">Fork the upstream repo to your GitHub account, then clone your fork</p>
+    </summary>
+    <div class="step-body">
+      <div class="meta"><span class="badge">core</span><span>10 pts</span><span>about 10 min</span></div>
+      <p class="goal"><strong>Goal:</strong> get your own copy of the app with a working branch you can push to.</p>
+      <p>Start by forking the inventory management demo app so you have your own copy on GitHub, then clone and create a working branch:</p>
+      <h4>Option 1: Fork + Git (recommended)</h4>
+      <ol>
+        <li>Go to <a href="https://github.com/beck-source/inventory-management" target="_blank">https://github.com/beck-source/inventory-management</a> and click <strong>Fork</strong> in the top-right corner.</li>
+        <li>Clone your fork:
+          <pre><code>git clone git@github.com:YOUR_USERNAME/inventory-management.git</code></pre></li>
+        <li>Enter the directory and create a working branch:
+          <pre><code>cd inventory-management &amp;&amp; git checkout -b new_features</code></pre></li>
+      </ol>
+      <h4>Option 2: Download ZIP (skips the fork)</h4>
+      <p><a href="https://github.com/beck-source/inventory-management" target="_blank">Download the ZIP</a> from the GitHub repo page, unzip, and <code>cd</code> into the directory. Then initialize a branch:</p>
+      <pre><code>git init &amp;&amp; git add -A &amp;&amp; git commit -m "initial commit"
+git checkout -b new_features</code></pre>
+      <div class="note">Option 2 skips the fork step. You won't be able to push to GitHub or use the GitHub App integration in later steps.</div>
+      <details class="panel discuss">
+        <summary>Discuss with your peers</summary>
+        <p>Why do you think the workshop uses a fork instead of cloning the upstream repo directly? What would you lose by choosing the ZIP option?</p>
+      </details>
+      <div class="nav-row">
+        <label class="done-label"><input type="checkbox" class="done"> Mark as done</label>
+        <button class="next" data-next="step-2">Next: Step 2 →</button>
+      </div>
+    </div>
+  </details>
+
+  <!-- STEP 2 -->
+  <details class="step" id="step-2" data-key="step-2" data-next="step-3">
+    <summary>
+      <h2>Step 2: Launch Claude Code</h2>
+      <p class="subtitle">What you'll learn: Starting Claude Code, selecting a model</p>
+    </summary>
+    <div class="step-body">
+      <div class="meta"><span class="badge">core</span><span>10 pts</span><span>about 5 min</span></div>
+      <p class="goal"><strong>Goal:</strong> start Claude Code inside the project and choose a model.</p>
+      <p>Open your terminal inside the project directory and start Claude Code:</p>
+      <pre><code>claude</code></pre>
+      <p>Once Claude Code is running, select your preferred model:</p>
+      <pre><code>/model</code></pre>
+      <p>Choose a model from the list. For this workshop, any model works well.</p>
+      <details class="panel discuss">
+        <summary>Discuss with your peers</summary>
+        <p>How did you decide on a model? Did the choice change the speed, cost or quality of the answers you got?</p>
+      </details>
+      <div class="nav-row">
+        <label class="done-label"><input type="checkbox" class="done"> Mark as done</label>
+        <button class="next" data-next="step-3">Next: Step 3 →</button>
+      </div>
+    </div>
+  </details>
+
+  <!-- STEP 3 -->
+  <details class="step" id="step-3" data-key="step-3" data-next="step-4">
+    <summary>
+      <h2>Step 3: Run Inventory Management Locally</h2>
+      <p class="subtitle">What you'll learn: Using Claude Code to install dependencies and start dev servers</p>
+    </summary>
+    <div class="step-body">
+      <div class="meta"><span class="badge">core</span><span>15 pts</span><span>about 15 min</span></div>
+      <p class="goal"><strong>Goal:</strong> get the backend and frontend running and see the app in your browser.</p>
+      <p>Paste the following prompt into Claude Code:</p>
+      <pre><code>Install dependencies and start the development servers and open up the frontend and backend in my respective browser windows.</code></pre>
+      <p>Claude will:</p>
+      <ul>
+        <li>Install npm dependencies for the Vue 3 frontend (<code>cd client &amp;&amp; npm install</code>)</li>
+        <li>Install Python dependencies for the FastAPI backend (<code>cd server &amp;&amp; uv sync</code>)</li>
+        <li>Start the backend server on port 8001</li>
+        <li>Start the frontend dev server on port 3000</li>
+      </ul>
+      <p>Once both servers are running, open <a href="http://localhost:3000" target="_blank">http://localhost:3000</a> in your browser, and inspect the app.</p>
+      <p>Explore the app for a few minutes. Click through the pages to get familiar with what's there:</p>
+      <ul>
+        <li><strong>Dashboard</strong>: KPI cards, revenue charts, order summaries</li>
+        <li><strong>Inventory</strong>: Stock levels across warehouses</li>
+        <li><strong>Orders</strong>: Order tracking with status filters</li>
+        <li><strong>Spending</strong>: Spending analytics and breakdowns</li>
+        <li><strong>Demand</strong>: Demand forecasting with trends</li>
+        <li><strong>Backlog</strong>: Backlog monitoring</li>
+      </ul>
+      <div class="note">Note: this app intentionally has some bugs planted for us to fix :)</div>
+      <details class="panel discuss">
+        <summary>Discuss with your peers</summary>
+        <p>Which parts of the setup did Claude handle for you, and which would you have done by hand? Would you trust the same prompt on an unfamiliar project?</p>
+      </details>
+      <div class="nav-row">
+        <label class="done-label"><input type="checkbox" class="done"> Mark as done</label>
+        <button class="next" data-next="step-4">Next: Step 4 →</button>
+      </div>
+    </div>
+  </details>
+
+  <!-- STEP 4 -->
+  <details class="step" id="step-4" data-key="step-4" data-next="step-5">
+    <summary>
+      <h2>Step 4: Edit the CLAUDE.md File</h2>
+      <p class="subtitle">What you'll learn: Project context files, @-file mentions, ways to edit instructions and Claude's persistent memory systems</p>
+    </summary>
+    <div class="step-body">
+      <div class="meta"><span class="badge">core</span><span>15 pts</span><span>about 10 min</span></div>
+      <p class="goal"><strong>Goal:</strong> understand how Claude remembers project rules, and add one of your own.</p>
+      <p>The project should have a <code>CLAUDE.md</code> file that gives Claude persistent instructions about the project: coding conventions, system architecture, technology stacks and rules to follow. This repo already has one.</p>
+      <div class="tip">If you're starting a fresh project without a CLAUDE.md, run <code>/init</code> to generate one automatically.</div>
+      <h4>Using @-file mentions</h4>
+      <p>You can reference any file in your prompts using <code>@</code>. Try it:</p>
+      <pre><code>Print out exactly what is in @CLAUDE.md</code></pre>
+      <p>Claude reads the file and prints its contents. The <code>@</code> syntax works for any file in your project.</p>
+      <h4>Three ways to edit the CLAUDE.md file</h4>
+      <p><strong>Method 1: Use <code>#</code> Memory Mode (recommended)</strong></p>
+      <p>Press <code>#</code> at the prompt to enter Memory Mode. This lets you write directly to CLAUDE.md without consuming any tokens. Claude doesn't need to process the request.</p>
+      <pre><code># Always document non-obvious logic changes with comments</code></pre>
+      <p><strong>Method 2: Edit directly in your editor</strong></p>
+      <p>Open <code>CLAUDE.md</code> in your text editor (VSCode, vim, etc.) and make changes. Also zero token cost.</p>
+      <p><strong>Method 3: Prompt Claude to edit it</strong></p>
+      <pre><code>Edit my CLAUDE.md file to add "Always document non-obvious logic changes with comments"</code></pre>
+      <p>Claude opens the file, adds the instruction, and saves it.</p>
+      <div class="note">Methods 1 and 2 are free, no tokens consumed. Method 3 uses tokens since Claude processes the request and makes the edit. Use Method 3 when you want Claude to decide how to organize or word the instruction.</div>
+      <h4>Persistent memory systems</h4>
+      <p>Claude has 2 persistent memory systems, but ultimately the record ends up in the same place: the <code>./.claude/CLAUDE.md</code> (personal). <code>CLAUDE.md</code> markdown files hold persistent instructions that load automatically:</p>
+      <table>
+        <tr><th>File</th><th>Scope</th></tr>
+        <tr><td><code>./CLAUDE.md</code></td><td>Project (shared via git)</td></tr>
+        <tr><td><code>./.claude/rules/*.md</code></td><td>Topic-specific rules</td></tr>
+        <tr><td><code>./.claude/CLAUDE.md</code></td><td>Personal, all projects</td></tr>
+        <tr><td><code>./CLAUDE.local.md</code></td><td>Personal, this project only</td></tr>
+      </table>
+      <p><code>/memory</code> command writes to your personal <code>./.claude/CLAUDE.md</code> and is faster for capturing preferences on the fly.</p>
+      <details class="panel discuss">
+        <summary>Discuss with your peers</summary>
+        <p>What belongs in a shared project file versus a personal one? What rule would you add to your team's CLAUDE.md first?</p>
+      </details>
+      <div class="nav-row">
+        <label class="done-label"><input type="checkbox" class="done"> Mark as done</label>
+        <button class="next" data-next="step-5">Next: Step 5 →</button>
+      </div>
+    </div>
+  </details>
+
+  <!-- STEP 5 -->
+  <details class="step" id="step-5" data-key="step-5" data-next="step-6">
+    <summary>
+      <h2>Step 5: Explore the Codebase</h2>
+      <p class="subtitle">What you'll learn: Using Claude Code to understand and visualize a codebase</p>
+    </summary>
+    <div class="step-body">
+      <div class="meta"><span class="badge">core</span><span>20 pts</span><span>about 15 min</span></div>
+      <p class="goal"><strong>Goal:</strong> use Claude to onboard you to an unfamiliar codebase.</p>
+      <p>Ask Claude to investigate the project and generate an architecture overview:</p>
+      <pre><code>I want to understand this codebase. Investigate the project and create a simple, professional HTML-based architecture page showing the system architecture, tech stack, and data flow. Then open the file in a browser window.</code></pre>
+      <p>Claude will:</p>
+      <ul>
+        <li>Explore the directory structure</li>
+        <li>Read key files to understand the architecture</li>
+        <li>Generate an HTML page with a visual diagram showing the Vue 3 frontend, FastAPI backend, and JSON data flow</li>
+        <li>Open the file in your browser</li>
+      </ul>
+      <p>This demonstrates how Claude Code can quickly onboard you to an unfamiliar codebase.</p>
+      <details class="panel discuss">
+        <summary>Discuss with your peers</summary>
+        <p>Compare the generated overview with the real code. Where was it accurate, and where did it need checking?</p>
+      </details>
+      <div class="nav-row">
+        <label class="done-label"><input type="checkbox" class="done"> Mark as done</label>
+        <button class="next" data-next="step-6">Next: Step 6 →</button>
+      </div>
+    </div>
+  </details>
+
+  <!-- STEP 6 -->
+  <details class="step" id="step-6" data-key="step-6" data-next="step-7">
+    <summary>
+      <h2>Step 6: Build a Feature</h2>
+      <p class="subtitle">What you'll learn: Plan Mode (Shift+Tab), iterative development, interactive feedback</p>
+    </summary>
+    <div class="step-body">
+      <div class="meta"><span class="badge">core</span><span>30 pts</span><span>about 40 min</span></div>
+      <p class="goal"><strong>Goal:</strong> have Claude plan a feature, approve the plan, then iterate on the result.</p>
+      <p>This is the core of the workshop. You'll use Plan Mode to have Claude design a feature before implementing it, then iterate on the result.</p>
+      <h4>Enter Plan Mode</h4>
+      <p>Press <strong>Shift+Tab</strong> to switch Claude into Plan Mode. In Plan Mode, Claude proposes a plan and waits for your approval before writing any code.</p>
+      <p>Choose one of the two feature options below.</p>
+
+      <details class="panel">
+        <summary>Option A: Budget-Based Restocking Tool</summary>
+        <p>Build a new tab that recommends which items to restock based on a budget, using demand forecast data.</p>
+        <p>Paste this prompt:</p>
+        <pre><code>Build a new "Restocking" tab in the app. It should have:
+1. A budget slider that lets the user set their available budget
+2. Based on the budget, recommend items from the demand forecast to restock
+3. A "Place Order" button that submits the restocking order
+4. The submitted order should appear in the existing Orders tab with a new "Submitted Orders" section showing delivery lead time
+
+Use the AskUserQuestion tool!</code></pre>
+        <p>Claude will present a plan. Review it. When it looks good, accept the plan and let Claude implement it.</p>
+        <div class="note">Claude may ask you clarifying questions using the AskUserQuestion tool (e.g., "Should the budget slider range from $0 to $50,000 or should I determine the range from the data?"). Answer these as they come up.</div>
+        <p>Test the feature in your browser once Claude finishes. You may notice things aren't perfect!</p>
+        <p>Then iterate: choose what you'd like to work on next.</p>
+      </details>
+
+      <details class="panel">
+        <summary>Option B: SaaS-Style UI Redesign</summary>
+        <p>Transform the app's interface from a basic layout into a polished, modern SaaS-style design using a reusable Claude Code skill.</p>
+        <p><strong>Part 1: Create the skill</strong></p>
+        <pre><code>I want to build a skill that redesigns a Vue 3 application's UI into a modern SaaS-style interface with a vertical navigation sidebar on the left instead of a top nav bar, consistent spacing, and a polished professional look.</code></pre>
+        <p>Claude will ask follow-up questions to build the skill. Answer them to shape the skill's behavior.</p>
+        <p><strong>Part 2: Apply the skill</strong></p>
+        <pre><code>Use the frontend-design skill to redesign this inventory management app into a modern SaaS-style interface with:
+1. Vertical navigation bar on the left side instead of the top
+2. Clean, modern card layouts
+3. Professional SaaS aesthetic
+
+Use the AskUserQuestion tool!</code></pre>
+        <p>Claude presents a plan. Accept it and let the implementation run.</p>
+        <p>Then iterate:</p>
+        <pre><code>Add a collapsible sidebar with icons-only mode for smaller screens.</code></pre>
+        <div class="tip">When Claude's plan looks good, accept it and wait for the implementation to complete. Then test the changes in your browser at <a href="http://localhost:3000" target="_blank">http://localhost:3000</a>.</div>
+      </details>
+
+      <div class="tip"><strong>Pro Tip:</strong> Claude is an intelligent thought partner.
+        <ul>
+          <li>Can help plan, discover, ideate and design across the SDLC</li>
+          <li>Can help identify biases, identify gaps and support critical thinking</li>
+          <li>Can review, document, architect and draft visual diagrams</li>
+          <li>Can check screenshots by pasting them into the conversation (ctrl + v)</li>
+        </ul>
+      </div>
+      <details class="panel discuss">
+        <summary>Discuss with your peers</summary>
+        <p>What did reviewing the plan catch that you would have missed if Claude had just started coding? When would you skip Plan Mode?</p>
+      </details>
+      <div class="nav-row">
+        <label class="done-label"><input type="checkbox" class="done"> Mark as done</label>
+        <button class="next" data-next="step-7">Next: Step 7 →</button>
+      </div>
+    </div>
+  </details>
+
+  <!-- STEP 7 -->
+  <details class="step" id="step-7" data-key="step-7" data-next="step-8">
+    <summary>
+      <h2>Step 7: Context Management</h2>
+      <p class="subtitle">What you'll learn: Managing the context window during long sessions</p>
+    </summary>
+    <div class="step-body">
+      <div class="meta"><span class="badge">core</span><span>10 pts</span><span>about 5 min</span></div>
+      <p class="goal"><strong>Goal:</strong> keep a long session focused as its context fills up.</p>
+      <p>After building a feature, your context window may be filling up. Claude Code provides tools to manage this.</p>
+      <h4>Check context usage</h4>
+      <pre><code>/context</code></pre>
+      <p>This shows a breakdown of how much context is being used by your conversation, files, and tools.</p>
+      <h4>Compact the context</h4>
+      <pre><code>/compact</code></pre>
+      <p>This summarizes the conversation so far and clears older context, freeing up space for new work. Claude retains the key information.</p>
+      <p>You can also pass an instruction to <code>/compact</code> to tell Claude what to prioritize when summarizing:</p>
+      <pre><code>/compact keep the details of the restocking feature</code></pre>
+      <p>This ensures important context (like a feature you're actively building) survives the compaction.</p>
+      <details class="panel discuss">
+        <summary>Discuss with your peers</summary>
+        <p>When would you start a fresh session instead of compacting? What do you lose either way?</p>
+      </details>
+      <div class="nav-row">
+        <label class="done-label"><input type="checkbox" class="done"> Mark as done</label>
+        <button class="next" data-next="step-8">Next: Step 8 →</button>
+      </div>
+    </div>
+  </details>
+
+  <!-- STEP 8 -->
+  <details class="step" id="step-8" data-key="step-8" data-next="step-9">
+    <summary>
+      <h2>Step 8: Add Playwright MCP</h2>
+      <p class="subtitle">What you'll learn: MCP (Model Context Protocol), installing MCP servers</p>
+    </summary>
+    <div class="step-body">
+      <div class="meta"><span class="badge">core</span><span>15 pts</span><span>about 5 min</span></div>
+      <p class="goal"><strong>Goal:</strong> add an external tool server that lets Claude control a browser.</p>
+      <p>MCP servers give Claude the ability to connect to external tools: browser automation, database access, or API integrations. Think of them as a connector protocol that extends what Claude can do beyond the confines of your local machine. (<a href="https://code.claude.com/docs/en/mcp" target="_blank">Learn more about MCP</a>)</p>
+      <p>Enter Bash mode by pressing <code>!</code>, then run:</p>
+      <pre><code>! claude mcp add playwright npx @playwright/mcp@latest</code></pre>
+      <p>This installs the Playwright MCP server, which gives Claude the ability to control a browser.</p>
+      <details class="panel discuss">
+        <summary>Discuss with your peers</summary>
+        <p>What is the trade-off between giving an agent a browser and only giving it your code? Which other MCP servers would your team want?</p>
+      </details>
+      <div class="nav-row">
+        <label class="done-label"><input type="checkbox" class="done"> Mark as done</label>
+        <button class="next" data-next="step-9">Next: Step 9 →</button>
+      </div>
+    </div>
+  </details>
+
+  <!-- STEP 9 -->
+  <details class="step" id="step-9" data-key="step-9" data-next="step-10">
+    <summary>
+      <h2>Step 9: Use Playwright MCP to Test</h2>
+      <p class="subtitle">What you'll learn: Context budget awareness, browser testing via MCP</p>
+    </summary>
+    <div class="step-body">
+      <div class="meta"><span class="badge">core</span><span>20 pts</span><span>about 15 min</span></div>
+      <p class="goal"><strong>Goal:</strong> have Claude drive the app in a browser and report what it finds.</p>
+      <p>Restart Claude Code to pick up the MCP configuration:</p>
+      <pre><code>/exit
+
+claude</code></pre>
+      <p>Now check the context impact:</p>
+      <pre><code>/context</code></pre>
+      <p>Notice how MCP servers consume some context budget for their tool definitions. This is useful to be aware of when working with multiple MCP servers.</p>
+      <div class="note">This repo already has Playwright configured in <code>.mcp.json</code>, but the install process is taught here so you know how to add MCP servers to your own projects.</div>
+      <p>Verify the MCP server is loaded:</p>
+      <pre><code>/mcp</code></pre>
+      <p>You should see <code>playwright</code> listed.</p>
+      <p>Now use Playwright to test the app by pasting this into Claude Code:</p>
+      <pre><code>Use Playwright MCP to test the app:
+1. Start the development servers
+2. Navigate to localhost:3000
+3. Take a screenshot of the dashboard
+4. Click through the main navigation tabs and verify each page loads</code></pre>
+      <p>Claude will launch a browser, navigate through the app, take screenshots, and report what it finds. If anything looks wrong, keep iterating.</p>
+      <div class="tip"><strong>Pro Tip:</strong> Claude is an amazing teacher and can help troubleshoot most technical roadblocks.
+        <ul>
+          <li>Install, manage and handle package dependencies</li>
+          <li>Troubleshoot errors and debug applications</li>
+          <li>Run bash commands &amp; git for source control and integrate with your CI/CD</li>
+        </ul>
+      </div>
+      <p>Then iterate: choose what you'd like to work on next.</p>
+      <details class="panel discuss">
+        <summary>Discuss with your peers</summary>
+        <p>Should an AI's test report be trusted without you looking at the screenshots? What would you check yourself?</p>
+      </details>
+      <div class="nav-row">
+        <label class="done-label"><input type="checkbox" class="done"> Mark as done</label>
+        <button class="next" data-next="step-10">Next: Step 10 →</button>
+      </div>
+    </div>
+  </details>
+
+  <!-- STEP 10 -->
+  <details class="step" id="step-10" data-key="step-github-app" data-next="step-11">
+    <summary>
+      <h2>Step 10: Connect Claude Code to GitHub</h2>
+      <p class="subtitle">What you'll learn: Installing the GitHub App, enabling @claude on your repo</p>
+    </summary>
+    <div class="step-body">
+      <div class="meta"><span class="badge">core</span><span>15 pts</span><span>about 10 min</span></div>
+      <p class="goal"><strong>Goal:</strong> connect Claude to your fork so it can review pull requests.</p>
+      <p>The GitHub App connects Claude Code to your GitHub account so Claude can read and write pull requests, review code, and be triggered from the cloud. Install it now so it's active when you open your PR in the next step.</p>
+      <h4>1. Run the install command</h4>
+      <p>Inside Claude Code, run:</p>
+      <pre><code>/install-github-app</code></pre>
+      <p>Claude will prompt you to select which GitHub workflows to install. Enable both:</p>
+      <ul>
+        <li><strong>@Claude Code</strong>: tag <code>@claude</code> in issues and PR comments to get Claude's help</li>
+        <li><strong>Claude Code Review</strong>: automated code review on every new PR</li>
+      </ul>
+      <p>Follow the browser flow to authorize the GitHub App on your forked <code>inventory-management</code> repo.</p>
+      <h4>2. Merge the @claude PR</h4>
+      <p>After the command completes, Claude creates a pre-filled PR that adds the GitHub Actions workflow files to your repo. Open that PR in your browser and <strong>merge it</strong>.</p>
+      <p>Once merged, Claude is live on your fork:</p>
+      <ul>
+        <li>If you enabled <strong>Claude Code Review</strong>, any new PR will trigger an automatic code review comment</li>
+        <li>If you enabled <strong>@Claude Code</strong>, tag <code>@claude</code> in any issue or PR comment to invoke Claude on demand</li>
+      </ul>
+      <div class="note">Make sure you forked the repo in Step 1. The GitHub App needs to be authorized on <em>your</em> fork, not the upstream.</div>
+      <details class="panel discuss">
+        <summary>Discuss with your peers</summary>
+        <p>What access does an automated reviewer need, and what should it never be allowed to do? Who on your team should approve installing it?</p>
+      </details>
+      <div class="nav-row">
+        <label class="done-label"><input type="checkbox" class="done"> Mark as done</label>
+        <button class="next" data-next="step-11">Next: Step 11 →</button>
+      </div>
+    </div>
+  </details>
+
+  <!-- STEP 11 -->
+  <details class="step" id="step-11" data-key="step-10" data-next="step-12">
+    <summary>
+      <h2>Step 11: Commit, Push &amp; Open a PR</h2>
+      <p class="subtitle">What you'll learn: Git operations through Claude Code, @claude PR review in action</p>
+    </summary>
+    <div class="step-body">
+      <div class="meta"><span class="badge">core</span><span>20 pts</span><span>about 15 min</span></div>
+      <p class="goal"><strong>Goal:</strong> ship your feature branch as a pull request and see Claude's automatic review.</p>
+      <p>Now commit your feature work, push the branch, and open a pull request. Because you merged the <code>@claude</code> workflow in the previous step, Claude will automatically review your PR.</p>
+      <pre><code>Commit the changes you've made in this branch, push the branch to GitHub, and open a pull request.</code></pre>
+      <p>Claude will stage the changes, write a descriptive commit message, push the branch to your fork, and open a PR.</p>
+      <p>Open the PR in your browser. Within a minute you should see Claude post an automated code review comment.</p>
+      <div class="tip">You can also tag <code>@claude</code> in any PR comment to ask a follow-up question or request a specific change.</div>
+      <p><strong>Merge your PR before moving to the next step.</strong></p>
+      <details class="panel discuss">
+        <summary>Discuss with your peers</summary>
+        <p>Did Claude's review find anything real? Did you agree with its severity ratings? How would this change your team's review process?</p>
+      </details>
+      <div class="nav-row">
+        <label class="done-label"><input type="checkbox" class="done"> Mark as done</label>
+        <button class="next" data-next="step-12">Next: Step 12 →</button>
+      </div>
+    </div>
+  </details>
+
+  <!-- STEP 12 -->
+  <details class="step" id="step-12" data-key="step-11" data-next="bonus-bugs">
+    <summary>
+      <h2>Step 12: Advanced Workflows</h2>
+      <p class="subtitle">Skills, subagents, hooks, plugins, agent teams, and worktrees</p>
+    </summary>
+    <div class="step-body">
+      <div class="meta"><span class="badge">core</span><span>25 pts</span><span>about 30 min</span></div>
+      <p class="goal"><strong>Goal:</strong> try the five advanced features and know when each one fits.</p>
+      <p>The steps above cover the core tutorial. Below are five powerful Claude Code features you can explore in the remaining time. Each one expands on its own.</p>
+
+      <details class="panel">
+        <summary>Skills: Reusable instruction sets</summary>
+        <p>Skills are reusable instruction sets that teach Claude specialized tasks, like playbooks for specific domains.</p>
+        <p><strong>When to use:</strong></p>
+        <ul><li>Standardizing team workflows</li><li>Creating repeatable processes</li><li>Domain-specific code generation</li></ul>
+        <p><strong>Try it:</strong> create a Vue component analysis skill:</p>
+        <pre><code>I want to build a skill that analyzes Vue component structure and suggests optimizations for performance and code reuse</code></pre>
+        <p>Answer Claude's follow-up questions to define the skill's scope and behavior. Claude will build and test the skill for you.</p>
+        <p><a href="https://docs.anthropic.com/en/docs/claude-code/skills" target="_blank">Skills documentation</a></p>
+      </details>
+
+      <details class="panel">
+        <summary>Subagents: Specialized Claude agents</summary>
+        <p>Specialized Claude agents scoped to specific tasks. Delegate complex subtasks to focused specialists.</p>
+        <p><strong>When to use:</strong></p>
+        <ul><li>Code review and security auditing</li><li>Debugging and domain-specific analysis</li><li>Any task that benefits from a focused agent</li></ul>
+        <p><strong>Try it:</strong> create a Debugger subagent:</p>
+        <pre><code>Create a new Debugger subagent that specializes in investigating runtime errors, reading stack traces, and suggesting fixes. It should have access to Read, Grep, Glob, and Bash tools.</code></pre>
+        <p>Then test it:</p>
+        <pre><code>Use the debugger agent to investigate any console errors on the Dashboard page.</code></pre>
+        <p><a href="https://docs.anthropic.com/en/docs/claude-code/sub-agents" target="_blank">Subagents documentation</a></p>
+      </details>
+
+      <details class="panel">
+        <summary>Hooks: Automated event responses</summary>
+        <p>Shell commands that run automatically in response to Claude Code events (file edits, tool calls, etc.).</p>
+        <p><strong>When to use:</strong></p>
+        <ul><li>Auto-formatting on save</li><li>Logging tool usage</li><li>Enforcing code standards and pre-commit checks</li></ul>
+        <p><strong>Try it:</strong> install Prettier and add a formatting hook:</p>
+        <pre><code>npm install --save-dev prettier</code></pre>
+        <p>Configure the hook using <code>/hooks</code> or add it manually to <code>~/.claude/settings.json</code>:</p>
+        <pre><code>{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "npx prettier --write \"$CLAUDE_FILE_PATH\" 2&gt;/dev/null || true"
+          }
+        ]
+      }
+    ]
+  }
+}</code></pre>
+        <p>Test it:</p>
+        <pre><code>Add an extra function to api.js with deliberately messy formatting</code></pre>
+        <p>The hook should automatically clean it up after Claude writes the file.</p>
+        <p><a href="https://docs.anthropic.com/en/docs/claude-code/hooks" target="_blank">Hooks documentation</a></p>
+      </details>
+
+      <details class="panel">
+        <summary>Plugins: Community-built workflow packages</summary>
+        <p>Community-built packages that bundle slash commands, skills, and conventions into installable workflows.</p>
+        <p><strong>When to use:</strong></p>
+        <ul><li>Adopting team/org-wide workflows</li><li>Standardizing CI/CD patterns</li><li>Adding domain-specific commands</li></ul>
+        <p><strong>Try it:</strong> add a plugin marketplace:</p>
+        <pre><code>/plugin marketplace add https://github.com/aws-solutions-library-samples/guidance-for-claude-code-with-amazon-bedrock</code></pre>
+        <p>Install a specific workflow:</p>
+        <pre><code>/plugin install epcc-workflow</code></pre>
+        <p>Use the plugin's workflow:</p>
+        <pre><code>/epcc-code Add a CSV export button to the inventory page</code></pre>
+        <p><a href="https://docs.anthropic.com/en/docs/claude-code/plugins" target="_blank">Plugins documentation</a></p>
+      </details>
+
+      <details class="panel">
+        <summary>Agent Teams: Coordinated multi-agent workflows</summary>
+        <p>Coordinate multiple Claude Code instances working together as a team. Unlike subagents, which report back to one parent, teammates share a task list, investigate independently, and message each other directly.</p>
+        <p><strong>When to use:</strong></p>
+        <ul><li>Research and review from multiple perspectives simultaneously</li><li>Debugging with competing hypotheses that agents debate</li><li>Cross-layer work (frontend, backend, tests), each owned by a different teammate</li></ul>
+        <p><strong>Try it:</strong> first enable agent teams (experimental). Run <code>/config</code>, select <strong>Edit settings</strong>, and add the experimental flag:</p>
+        <pre><code>{
+  "env": {
+    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
+  }
+}</code></pre>
+        <p>Then restart Claude Code and try this:</p>
+        <pre><code>Create an agent team with 3 teammates to audit this inventory management app from different angles:
+- Security Auditor: find vulnerabilities (injection, auth issues, data exposure)
+- Performance Analyst: find bottlenecks (slow queries, unnecessary re-renders, large payloads)
+- UX Reviewer: find usability issues (accessibility, responsive design, error handling)
+
+Have them investigate in parallel, share findings with each other, and challenge each other's severity ratings. Produce a single prioritized action plan at the end.</code></pre>
+        <p>Watch the teammates coordinate. Use <strong>Shift+Down</strong> to cycle between agents and see their individual progress. The lead synthesizes their findings into a final report.</p>
+        <p><a href="https://code.claude.com/docs/en/agent-teams" target="_blank">Agent Teams documentation</a></p>
+      </details>
+
+      <details class="panel">
+        <summary>Worktrees: Isolated parallel branches</summary>
+        <p>Isolated git branches that let Claude work on a separate copy of your repo without touching your current work.</p>
+        <p><strong>When to use:</strong></p>
+        <ul><li>Parallel feature development</li><li>Exploratory changes you might discard</li><li>Running experiments while keeping main work clean</li></ul>
+        <p><strong>Try it:</strong></p>
+        <pre><code>Use a worktree to prototype a dark mode toggle for the app without affecting my current branch. Create the feature, test it, and show me the result.</code></pre>
+        <p>Claude will create an isolated copy of the repo, make changes there, and leave your working branch untouched.</p>
+        <p><a href="https://git-scm.com/docs/git-worktree" target="_blank">Worktrees documentation</a></p>
+      </details>
+
+      <details class="panel discuss">
+        <summary>Discuss with your peers</summary>
+        <p>Which of these five would change your daily work first? Which would you need a team policy for before adopting?</p>
+      </details>
+      <div class="nav-row">
+        <label class="done-label"><input type="checkbox" class="done"> Mark as done</label>
+        <button class="next" data-next="bonus-bugs">Next: Bonus Challenge →</button>
+      </div>
+    </div>
+  </details>
+
+  <h2 class="section-heading">Bonus Challenges</h2>
+
+  <!-- BONUS: BUG BOUNTY -->
+  <details class="step" id="bonus-bugs" data-key="expert-bugbounty" data-next="bonus-free">
+    <summary>
+      <h2>Expert Challenge: Bug Bounty, Fix the Reports Page</h2>
+      <p class="subtitle">Discover and fix multiple hidden bugs using Claude Code</p>
+    </summary>
+    <div class="step-body">
+      <div class="meta"><span class="badge bonus">bonus</span><span>25 pts</span><span>about 15 min</span></div>
+      <p class="goal"><strong>Goal:</strong> find bugs by looking at the app, then have Claude find and fix the rest.</p>
+      <p>Your mission: The Reports page has multiple bugs hiding in plain sight. Discover them visually, then use Claude Code to identify and fix them all.</p>
+      <h4>Step 1: Discover the bugs (about 2 minutes)</h4>
+      <p>With the app running at <a href="http://localhost:3000" target="_blank">http://localhost:3000</a>, investigate the Reports page:</p>
+      <ul>
+        <li>Switch the language using the language switcher in the top-right corner. Navigate through the app's pages. Notice anything different about the Reports page?</li>
+        <li>Try the filters. Set a Time Period filter (e.g., "January") or a Warehouse filter (e.g., "San Francisco"). Check each page. Does the Reports page respond?</li>
+        <li>Open your browser's DevTools (F12 or Cmd+Option+I) and check the Console tab. Click around the Reports page. What do you see?</li>
+      </ul>
+      <p>You should have found at least 3 distinct categories of bugs just from visual inspection.</p>
+      <h4>Step 2: Fix the bugs with Claude Code (about 3 to 5 minutes)</h4>
+      <p>Paste this prompt into Claude Code:</p>
+      <pre><code>The Reports page (/reports) has multiple bugs compared to the rest of the app. I found that:
+1. It doesn't translate to Japanese when I switch languages
+2. It ignores the global filter bar
+3. It spams the browser console with debug logs
+Investigate the Reports page code, identify ALL the issues (there are more than these 3), and fix them. Look at how other pages like Dashboard and Orders are implemented for reference.</code></pre>
+      <p>Claude will:</p>
+      <ul>
+        <li>Read <code>Reports.vue</code> and compare it with working pages like <code>Dashboard.vue</code></li>
+        <li>Identify all the bugs (there are 8+ issues)</li>
+        <li>Refactor the component to match the patterns used in the rest of the app</li>
+        <li>Fix the "Reports" nav tab translation in <code>App.vue</code></li>
+      </ul>
+      <p>Verify the fixes by refreshing <a href="http://localhost:3000/reports" target="_blank">http://localhost:3000/reports</a> and checking:</p>
+      <ul>
+        <li>Language switching works</li>
+        <li>Filters update the data</li>
+        <li>No more <code>console.log</code> spam</li>
+        <li>Code follows Composition API patterns</li>
+      </ul>
+      <h4>Stretch Goal</h4>
+      <p>Fix the Backlog page (<code>/backlog</code>). It has the same i18n problem: all its strings are hardcoded in English instead of using the <code>t()</code> translation function.</p>
+      <details class="panel discuss">
+        <summary>Discuss with your peers</summary>
+        <p>Which bugs could you see without reading any code? Which ones needed the code, and what does that say about testing by eye?</p>
+      </details>
+      <div class="nav-row">
+        <label class="done-label"><input type="checkbox" class="done"> Mark as done</label>
+        <button class="next" data-next="bonus-free">Next: Go Further →</button>
+      </div>
+    </div>
+  </details>
+
+  <!-- BONUS: FREE BUILD -->
+  <details class="step" id="bonus-free" data-key="free-build" data-next="ref-cheatsheet">
+    <summary>
+      <h2>Go Further: Make It Yours</h2>
+      <p class="subtitle">You've got the fundamentals. Now build something real.</p>
+    </summary>
+    <div class="step-body">
+      <div class="meta"><span class="badge bonus">bonus</span><span>0 pts</span><span>open-ended</span></div>
+      <p class="goal"><strong>Goal:</strong> apply the workflow to a change of your own choosing.</p>
+      <p>You've covered the full Claude Code workflow: exploring a codebase, shipping features, writing tests, reviewing PRs, and integrating with GitHub. That's the foundation. Now it's time to go off-script.</p>
+      <h4>Ideas to get you started</h4>
+      <ul>
+        <li><strong>Add a new feature</strong>: low-stock alerts, a search bar, an export-to-CSV button, a dark mode toggle. Ask Claude to implement it end-to-end.</li>
+        <li><strong>Restyle the app</strong>: change the colour palette, swap fonts, redesign the nav. Try: <em>"Redesign the app with a dark navy and orange theme."</em></li>
+        <li><strong>Improve the data model</strong>: add supplier tracking, product categories, or a simple audit log. Let Claude write the migrations and wire up the UI.</li>
+        <li><strong>Extend the tests</strong>: ask Claude to increase coverage, add edge cases, or set up a CI workflow with GitHub Actions.</li>
+        <li><strong>Break something on purpose</strong>: introduce a bug and see how quickly Claude can find and fix it with a single prompt.</li>
+      </ul>
+      <h4>How to approach it</h4>
+      <p>Describe what you want in plain language. Claude will read the codebase, plan the changes, and implement them. Push back if the output isn't right. Iterate just like you would with a teammate.</p>
+      <div class="tip">There's no wrong answer here. The goal is to get a feel for what Claude Code can do when you give it real, open-ended problems.</div>
+      <div class="tip"><strong>Go deeper:</strong> See the <a href="https://code.claude.com/docs/en/best-practices" target="_blank">Claude Code best practices guide</a> for tips on prompt patterns, CLAUDE.md setup, agentic workflows, and more.</div>
+      <div class="nav-row">
+        <span></span>
+        <button class="next" data-next="ref-cheatsheet">Next: Reference →</button>
+      </div>
+    </div>
+  </details>
+
+  <h2 class="section-heading">Reference</h2>
+
+  <!-- REFERENCE: CHEAT SHEET -->
+  <details class="step" id="ref-cheatsheet" data-key="ref-cheatsheet" data-next="ref-glossary">
+    <summary>
+      <h2>Command cheat sheet</h2>
+      <p class="subtitle">The slash commands and shortcuts used in this workshop</p>
+    </summary>
+    <div class="step-body">
+      <div class="meta"><span class="badge">reference</span></div>
+      <table>
+        <tr><th>Command or key</th><th>What it does</th><th>Step</th></tr>
+        <tr><td><code>claude</code></td><td>Start Claude Code in the current directory</td><td>2</td></tr>
+        <tr><td><code>/model</code></td><td>Choose the model</td><td>2</td></tr>
+        <tr><td><code>Shift+Tab</code></td><td>Toggle Plan Mode (propose first, code after approval)</td><td>6</td></tr>
+        <tr><td><code>/init</code></td><td>Generate a CLAUDE.md for a project that lacks one</td><td>4</td></tr>
+        <tr><td><code># text</code></td><td>Memory Mode: append an instruction to CLAUDE.md at no token cost</td><td>4</td></tr>
+        <tr><td><code>/memory</code></td><td>Edit personal memory files</td><td>4</td></tr>
+        <tr><td><code>@path/to/file</code></td><td>Reference a file in your prompt</td><td>4</td></tr>
+        <tr><td><code>/context</code></td><td>Show how much of the context window is in use</td><td>7, 9</td></tr>
+        <tr><td><code>/compact</code></td><td>Summarize the conversation to free context space</td><td>7</td></tr>
+        <tr><td><code>!</code> prefix</td><td>Run a shell command from inside Claude Code</td><td>8</td></tr>
+        <tr><td><code>/mcp</code></td><td>List loaded MCP servers</td><td>9</td></tr>
+        <tr><td><code>/install-github-app</code></td><td>Set up the GitHub App and workflows for a repo</td><td>10</td></tr>
+        <tr><td><code>/hooks</code></td><td>Configure hooks interactively</td><td>12</td></tr>
+        <tr><td><code>/config</code></td><td>Open settings, including experimental flags</td><td>12</td></tr>
+        <tr><td><code>/plugin</code></td><td>Manage plugin marketplaces and installs</td><td>12</td></tr>
+        <tr><td><code>Shift+Down</code></td><td>Cycle between agent teammates</td><td>12</td></tr>
+      </table>
+    </div>
+    <div class="step-body" style="border-top:0;padding-top:0">
+      <div class="nav-row">
+        <span></span>
+        <button class="next" data-next="ref-glossary">Next: Glossary →</button>
+      </div>
+    </div>
+  </details>
+
+  <!-- REFERENCE: GLOSSARY -->
+  <details class="step" id="ref-glossary" data-key="ref-glossary" data-next="ref-trouble">
+    <summary>
+      <h2>Glossary</h2>
+      <p class="subtitle">Terms used across the workshop, in plain language</p>
+    </summary>
+    <div class="step-body">
+      <div class="meta"><span class="badge">reference</span></div>
+      <dl>
+        <dt>CLAUDE.md</dt><dd>A markdown file of standing instructions that Claude reads automatically at the start of a session. Shared via git at the project level.</dd>
+        <dt>Context window</dt><dd>The amount of conversation, file content and tool output Claude can hold at once. Long sessions fill it; <code>/compact</code> frees space.</dd>
+        <dt>Plan Mode</dt><dd>A mode where Claude proposes a plan and makes no edits until you approve it.</dd>
+        <dt>MCP (Model Context Protocol)</dt><dd>An open standard for connecting Claude to external tools and data, such as a browser or a database.</dd>
+        <dt>Skill</dt><dd>A reusable, named set of instructions Claude loads when a task matches it.</dd>
+        <dt>Subagent</dt><dd>A focused Claude instance with its own context and tool limits, which reports results back to the main session.</dd>
+        <dt>Hook</dt><dd>A shell command that runs automatically on a Claude Code event, such as after a file edit.</dd>
+        <dt>Plugin</dt><dd>A packaged bundle of commands, skills and conventions that can be installed.</dd>
+        <dt>Agent team</dt><dd>Several Claude Code instances that share a task list and message each other directly. Experimental.</dd>
+        <dt>Worktree</dt><dd>A second working copy of a git repository, so parallel work does not touch your current branch.</dd>
+        <dt>Pull request (PR)</dt><dd>A proposal to merge a branch into another branch, usually reviewed before merging.</dd>
+      </dl>
+    </div>
+    <div class="step-body" style="border-top:0;padding-top:0">
+      <div class="nav-row">
+        <span></span>
+        <button class="next" data-next="ref-trouble">Next: Troubleshooting →</button>
+      </div>
+    </div>
+  </details>
+
+  <!-- REFERENCE: TROUBLESHOOTING -->
+  <details class="step" id="ref-trouble" data-key="ref-trouble">
+    <summary>
+      <h2>Troubleshooting</h2>
+      <p class="subtitle">Common problems and what to try first</p>
+    </summary>
+    <div class="step-body">
+      <div class="meta"><span class="badge">reference</span></div>
+      <dl>
+        <dt>Port 3000 or 8001 is already in use</dt>
+        <dd>Another dev server is still running. Find it with <code>lsof -i :3000</code> (or <code>:8001</code>) and stop that process, then ask Claude to restart the servers.</dd>
+        <dt><code>uv</code> command not found</dt>
+        <dd>Install <code>uv</code> from the official docs, then open a new terminal so the path updates, and run <code>uv --version</code> to check.</dd>
+        <dt>Playwright is not listed in <code>/mcp</code></dt>
+        <dd>Restart Claude Code after <code>claude mcp add</code>. The config lives in <code>.mcp.json</code> for this repo.</dd>
+        <dt>Push is rejected or permission denied</dt>
+        <dd>Check that you cloned your <em>fork</em> (not the upstream) and that your SSH key is added to your GitHub account. <code>git remote -v</code> shows which repo you are pointing at.</dd>
+        <dt>@claude does not respond in a PR</dt>
+        <dd>Confirm you merged the workflow PR from Step 10 and authorized the GitHub App on your fork, not the upstream repo.</dd>
+        <dt>Claude's changes look wrong or drift off-plan</dt>
+        <dd>Go back to Plan Mode, restate the goal, and check <code>/context</code>. A long, cluttered session is often the cause; start a fresh one with a short summary.</dd>
+      </dl>
+    </div>
+    <div class="step-body" style="border-top:0;padding-top:0">
+      <div class="nav-row">
+        <span></span>
+        <span class="meta" style="margin:0">End of the guide</span>
+      </div>
+    </div>
+  </details>
+
+  <footer>Source: claude-code-workshop.netlify.app. Last updated 2026-12-01. Saved for offline reference. Progress is stored in this browser only.</footer>
+</main>
+
+</div>
+
+<script>
+  // Progress, accordion, sidebar navigation and helper actions.
+  (function () {
+    var PROGRESS_KEY = 'claude-code-workshop-progress';
+    var OPEN_KEY = 'claude-code-workshop-open';
+    var saved = {};
+    try { saved = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{}'); } catch (e) { saved = {}; }
+
+    var steps = Array.prototype.slice.call(document.querySelectorAll('details.step'));
+    var count = document.getElementById('count');
+    var bar = document.getElementById('bar');
+    var printing = false;
+
+    function linkFor(id) { return document.querySelector('aside.side a[data-link="' + id + '"]'); }
+
+    function update() {
+      var n = 0;
+      steps.forEach(function (s) {
+        var cb = s.querySelector('.done');
+        var badge = s.querySelector('.badge');
+        var done = !!(cb && cb.checked);
+        if (done && badge && badge.textContent === 'core') n++;
+        var link = linkFor(s.id);
+        if (link) link.classList.toggle('is-done', done);
+        if (link) link.querySelector('.tick').textContent = done ? '✓' : '';
+      });
+      count.textContent = n;
+      bar.style.width = (n / 12 * 100) + '%';
+    }
+
+    function setActive(id) {
+      document.querySelectorAll('aside.side a.active').forEach(function (a) { a.classList.remove('active'); });
+      var link = linkFor(id);
+      if (link) link.classList.add('active');
+    }
+
+    steps.forEach(function (s) {
+      var id = s.dataset.key;
+      var cb = s.querySelector('.done');
+      if (cb) {
+        cb.checked = !!saved[id];
+        cb.addEventListener('change', function () {
+          saved[id] = cb.checked;
+          localStorage.setItem(PROGRESS_KEY, JSON.stringify(saved));
+          update();
+        });
+      }
+      // Only one step stays open at a time (not while printing, when all are opened on purpose).
+      s.addEventListener('toggle', function () {
+        if (printing || !s.open) return;
+        steps.forEach(function (other) { if (other !== s && other.open) other.open = false; });
+        setActive(s.id);
+        localStorage.setItem(OPEN_KEY, s.id);
+      });
+    });
+
+    // Next buttons close the current step and open the next one.
+    document.querySelectorAll('button.next').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var current = btn.closest('details.step');
+        var next = document.getElementById(btn.dataset.next);
+        if (current) current.open = false;
+        if (next) {
+          next.open = true;
+          next.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
+
+    // Keyboard: left/right arrows move between steps when not typing in a form control.
+    document.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      var t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      var idx = steps.findIndex(function (s) { return s.open; });
+      var target = e.key === 'ArrowRight' ? idx + 1 : idx - 1;
+      if (idx === -1) target = 0;
+      if (target < 0 || target >= steps.length) return;
+      e.preventDefault();
+      steps.forEach(function (s) { s.open = false; });
+      steps[target].open = true;
+      steps[target].scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    // Sidebar and hash links open the target step.
+    function openStep(el) {
+      if (el && el.matches('details.step')) { el.open = true; }
+    }
+    function openFromHash() {
+      var el = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+      if (el) openStep(el);
+    }
+    window.addEventListener('hashchange', openFromHash);
+
+    document.querySelectorAll('aside.side a[data-link]').forEach(function (a) {
+      a.addEventListener('click', function () {
+        document.getElementById('side').classList.remove('open');
+        menuBtn.setAttribute('aria-expanded', 'false');
+      });
+    });
+
+    // Narrow screens: contents toggle.
+    var menuBtn = document.getElementById('menu-btn');
+    menuBtn.addEventListener('click', function () {
+      var side = document.getElementById('side');
+      var open = side.classList.toggle('open');
+      menuBtn.setAttribute('aria-expanded', String(open));
+    });
+
+    // Copy buttons on every code block.
+    document.querySelectorAll('pre').forEach(function (pre) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'copy';
+      btn.textContent = 'Copy';
+      btn.addEventListener('click', function () {
+        var text = pre.querySelector('code') ? pre.querySelector('code').textContent : pre.textContent;
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(text).then(function () {
+            btn.textContent = 'Copied';
+            setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
+          });
+        }
+      });
+      pre.appendChild(btn);
+    });
+
+    // Print: open every step, print, then restore a single open step.
+    document.getElementById('print-btn').addEventListener('click', function () {
+      printing = true;
+      steps.forEach(function (s) { s.open = true; });
+      setTimeout(function () {
+        window.print();
+        printing = false;
+      }, 150);
+    });
+    window.addEventListener('afterprint', function () {
+      var keep = localStorage.getItem(OPEN_KEY);
+      steps.forEach(function (s) { s.open = (s.id === keep); });
+    });
+
+    // Reset progress checkboxes and saved progress.
+    document.getElementById('reset-btn').addEventListener('click', function () {
+      saved = {};
+      localStorage.removeItem(PROGRESS_KEY);
+      steps.forEach(function (s) { var cb = s.querySelector('.done'); if (cb) cb.checked = false; });
+      update();
+    });
+
+    // Initial state: hash wins, otherwise restore the last open step.
+    if (location.hash) {
+      openFromHash();
+      setActive(location.hash.slice(1));
+    } else {
+      var last = localStorage.getItem(OPEN_KEY);
+      var lastEl = last && document.getElementById(last);
+      if (lastEl) { lastEl.open = true; setActive(last); }
+    }
+
+    update();
+  })();
+</script>
+</body>
+</html>
