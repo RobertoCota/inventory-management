@@ -9,7 +9,7 @@
     <div v-else-if="error" class="error">{{ error }}</div>
     <div v-else>
       <!-- Revenue & Financial KPIs -->
-      <div class="stats-grid-finance">
+      <div class="stats-grid">
         <div class="stat-card revenue-card">
           <div class="stat-label">{{ t('finance.totalRevenue') }}</div>
           <div class="stat-value">{{ formatCurrency(revenueMetrics.totalRevenue) }}</div>
@@ -493,11 +493,11 @@ export default {
 
 <style scoped>
 .stat-change {
-  margin-top: 0.75rem;
-  font-size: 0.875rem;
+  margin-top: var(--space-2);
+  font-size: 13px;
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--space-1);
 }
 
 .stat-change.positive {
@@ -513,21 +513,19 @@ export default {
   font-size: 1rem;
 }
 
-.chart-card {
-  margin-bottom: 1.75rem;
-}
 
 .chart-legend {
   display: flex;
-  gap: 1.5rem;
-  font-size: 0.875rem;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  font-size: 13px;
 }
 
 .legend-item {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  color: #64748b;
+  gap: var(--space-2);
+  color: var(--color-muted);
 }
 
 .legend-dot {
@@ -543,30 +541,10 @@ export default {
 .legend-dot.revenue-color { background: #0f172a; }
 .legend-dot.cost-color { background: #ef4444; }
 
-.stats-grid-finance {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 1.5rem;
-  margin-bottom: 2rem;
-}
 
-.revenue-card {
-  border-left: 4px solid #0f172a;
-}
 
-.cost-card {
-  border-left: 4px solid #ef4444;
-}
 
-.profit-card {
-  border-left: 4px solid #3b82f6;
-}
 
-.stat-meta {
-  margin-top: 0.5rem;
-  font-size: 0.813rem;
-  color: #64748b;
-}
 
 .bar-group-revenue {
   display: flex;
@@ -584,7 +562,7 @@ export default {
   justify-content: center;
   align-items: flex-end;
   height: 100%;
-  padding-bottom: 2rem;
+  padding-bottom: var(--space-6);
 }
 
 .revenue-bar, .cost-bar {
@@ -610,12 +588,12 @@ export default {
 }
 
 .chart-container {
-  padding: 1.5rem 0;
+  padding: var(--space-2) 0 0;
 }
 
 .bar-chart {
   display: flex;
-  gap: 1.5rem;
+  gap: var(--space-5);
   height: 350px;
 }
 
@@ -623,7 +601,7 @@ export default {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding-right: 1rem;
+  padding-right: var(--space-4);
   font-size: 0.75rem;
   color: #94a3b8;
   border-right: 1px solid #e2e8f0;
@@ -634,7 +612,7 @@ export default {
   display: flex;
   align-items: flex-end;
   justify-content: space-around;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .bar-group {
@@ -652,7 +630,7 @@ export default {
   flex-direction: column-reverse;
   align-items: stretch;
   height: 100%;
-  padding-bottom: 2rem;
+  padding-bottom: var(--space-6);
   cursor: pointer;
   transition: opacity 0.2s ease;
 }
@@ -686,7 +664,7 @@ export default {
 }
 
 .bar-label {
-  margin-top: 0.5rem;
+  margin-top: var(--space-2);
   font-size: 0.75rem;
   font-weight: 600;
   color: #64748b;
@@ -694,20 +672,26 @@ export default {
 
 .two-column-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
-  gap: 1.75rem;
+  /* min(100%, 450px) stops the columns forcing horizontal scroll on narrow screens */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 450px), 1fr));
+  gap: var(--space-5);
+}
+
+/* Grid gap spaces the cards, so drop the shared card bottom margin */
+.two-column-grid > .card {
+  margin-bottom: 0;
 }
 
 .category-list {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: var(--space-5);
 }
 
 .category-item {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .category-info {
@@ -718,13 +702,13 @@ export default {
 
 .category-name {
   font-weight: 600;
-  color: #0f172a;
+  color: var(--color-ink);
 }
 
 .category-amount {
   font-weight: 700;
-  color: #2563eb;
-  font-size: 1.125rem;
+  color: var(--color-accent);
+  font-size: 18px;
 }
 
 .category-bar-container {
@@ -737,7 +721,7 @@ export default {
 
 .category-bar {
   height: 100%;
-  background: linear-gradient(90deg, #3b82f6 0%, #2563eb 100%);
+  background: var(--color-accent);
   border-radius: 4px;
   transition: width 0.6s ease;
 }
@@ -769,15 +753,23 @@ export default {
   flex-direction: column;
 }
 
+/* Scrolls inside the card; the shared table styles handle cell padding, hover and header look */
 .transactions-table-container {
-  overflow-y: auto;
+  overflow: auto;
   max-height: 400px;
 }
 
-.transactions-table {
-  width: 100%;
-  border-collapse: collapse;
+/* Keep the header row visible while the list scrolls */
+.transactions-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
 }
+
+.transactions-table th.text-right {
+  text-align: right;
+}
+
 
 .transactions-table thead {
   position: sticky;
@@ -786,41 +778,15 @@ export default {
   z-index: 1;
 }
 
-.transactions-table th {
-  text-align: left;
-  padding: 0.625rem 0.75rem;
-  font-weight: 600;
-  color: #475569;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  border-bottom: 1px solid #e2e8f0;
-}
 
-.transactions-table th.text-right {
-  text-align: right;
-}
 
-.transactions-table td {
-  padding: 0.75rem 0.75rem;
-  border-bottom: 1px solid #f1f5f9;
-  font-size: 0.875rem;
-}
 
-.transactions-table tbody tr {
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-}
 
-.transactions-table tbody tr:hover {
-  background: #f8fafc;
-}
 
-.transactions-table tbody tr.clickable-row:hover {
-  background: #eff6ff;
-}
 
 .transaction-id {
+  /* IDs like TXN-2025-0901 should not break at the hyphens */
+  white-space: nowrap;
   color: #64748b;
   font-weight: 500;
   font-family: 'Monaco', 'Courier New', monospace;
@@ -828,7 +794,7 @@ export default {
 }
 
 .transaction-description {
-  color: #0f172a;
+  color: var(--color-ink);
   font-weight: 500;
 }
 
@@ -843,7 +809,7 @@ export default {
 
 .transaction-amount {
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-ink);
 }
 
 .text-right {
